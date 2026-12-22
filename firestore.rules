@@ -1,0 +1,293 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // ==================== GLOBAL HELPERS ====================
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isVerifiedUser() {
+      return isSignedIn() && request.auth.token.email_verified == true;
+    }
+
+    function isAdmin() {
+      return isVerifiedUser()
+        && request.auth.token.email in ['techsci2027@gmail.com', 'marihm2026@gmail.com'];
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 3 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function isValidCode(code) {
+      return code is string && code.size() >= 6 && code.size() <= 24 && code.matches('^(TEC|REC)-[A-Z0-9]{4,10}$');
+    }
+
+    function isValidBloque(bloque) {
+      return bloque in ['07:00-10:00', '10:00-13:00', '14:00-17:00', '17:00-20:00', '20:00-23:00'];
+    }
+
+    function isValidModalidad(modalidad) {
+      return modalidad in ['Online en vivo', 'Presencial (Manchay, Lima)'];
+    }
+
+    function isValidMetodoPago(metodo) {
+      return metodo in ['Yape', 'Plin', 'Transferencia Bancaria'];
+    }
+
+    function isValidEstado(estado) {
+      return estado in ['Pre-inscrito', 'Pago Verificado', 'Matriculado'];
+    }
+
+    function isValidTipoMatricula(tipo) {
+      return tipo in ['fin_de_semana', 'personalizado', 'recuperacion', 'mixto'];
+    }
+
+    // ==================== VALIDATION BLUEPRINTS ====================
+
+    function isValidCohorte(data, cohorteId) {
+      return data.keys().hasAll([
+          'id', 'cursoId', 'cursoTitulo', 'diaEtiqueta', 'fechas',
+          'bloqueHorario', 'docente', 'aforoMaximo', 'cuposDisponibles',
+          'precioSoles', 'modalidad', 'activa', 'ordenPromocional',
+          'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'id', 'cursoId', 'cursoTitulo', 'diaEtiqueta', 'fechas',
+          'bloqueHorario', 'docente', 'aforoMaximo', 'cuposDisponibles',
+          'precioSoles', 'modalidad', 'activa', 'ordenPromocional',
+          'createdAt', 'updatedAt'
+        ])
+        && data.id == cohorteId
+        && isValidId(data.cursoId)
+        && data.cursoTitulo is string && data.cursoTitulo.size() >= 3 && data.cursoTitulo.size() <= 160
+        && data.diaEtiqueta in ['Sábado', 'Domingo', 'Lunes a Viernes']
+        && data.fechas is list && data.fechas.size() == 3
+        && data.fechas[0] is string && data.fechas[0].size() == 10
+        && data.fechas[1] is string && data.fechas[1].size() == 10
+        && data.fechas[2] is string && data.fechas[2].size() == 10
+        && isValidBloque(data.bloqueHorario)
+        && data.docente is string && data.docente.size() >= 3 && data.docente.size() <= 100
+        && data.aforoMaximo is int && data.aforoMaximo >= 1 && data.aforoMaximo <= 50
+        && data.cuposDisponibles is int && data.cuposDisponibles >= 0 && data.cuposDisponibles <= data.aforoMaximo
+        && data.precioSoles is number && data.precioSoles >= 20 && data.precioSoles <= 1000
+        && data.modalidad in ['Online y Presencial', 'Online en vivo', 'Presencial Manchay']
+        && data.activa is bool
+        && data.ordenPromocional is int && data.ordenPromocional >= 1 && data.ordenPromocional <= 100
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidMatricula(data, codigo) {
+      return data.keys().hasAll([
+          'codigo', 'tipo', 'nombreCompleto', 'whatsapp', 'correo',
+          'modalidad', 'metodoPago', 'items', 'totalSoles', 'estado',
+          'userId', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'codigo', 'tipo', 'nombreCompleto', 'whatsapp', 'correo',
+          'modalidad', 'metodoPago', 'items', 'totalSoles', 'estado',
+          'userId', 'createdAt', 'updatedAt'
+        ])
+        && isValidCode(codigo)
+        && data.codigo == codigo
+        && isValidTipoMatricula(data.tipo)
+        && data.nombreCompleto is string && data.nombreCompleto.size() >= 3 && data.nombreCompleto.size() <= 120
+        && data.whatsapp is string && data.whatsapp.size() >= 7 && data.whatsapp.size() <= 25
+        && data.correo is string && data.correo.size() >= 5 && data.correo.size() <= 120
+        && isValidModalidad(data.modalidad)
+        && isValidMetodoPago(data.metodoPago)
+        && data.items is list && data.items.size() >= 1 && data.items.size() <= 10
+        && data.items[0] is map
+        && data.totalSoles is number && data.totalSoles >= 20 && data.totalSoles <= 5000
+        && isValidEstado(data.estado)
+        && (data.userId == null || (data.userId is string && data.userId.size() >= 5 && data.userId.size() <= 128))
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConsultaCodigo(data, codigo) {
+      return data.keys().hasAll([
+          'codigo', 'primerNombre', 'tipo', 'modalidad', 'metodoPago',
+          'totalSoles', 'estado', 'resumenItems', 'createdAt', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'codigo', 'primerNombre', 'tipo', 'modalidad', 'metodoPago',
+          'totalSoles', 'estado', 'resumenItems', 'createdAt', 'updatedAt'
+        ])
+        && isValidCode(codigo)
+        && data.codigo == codigo
+        && data.primerNombre is string && data.primerNombre.size() >= 2 && data.primerNombre.size() <= 40
+        && isValidTipoMatricula(data.tipo)
+        && isValidModalidad(data.modalidad)
+        && isValidMetodoPago(data.metodoPago)
+        && data.totalSoles is number && data.totalSoles >= 20 && data.totalSoles <= 5000
+        && isValidEstado(data.estado)
+        && data.resumenItems is list && data.resumenItems.size() >= 1 && data.resumenItems.size() <= 10
+        && data.resumenItems[0] is map
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    function isValidConfig(data) {
+      return data.keys().hasAll([
+          'youtubeHeroUrl', 'yapeNumero', 'yapeTitular',
+          'plinNumero', 'plinTitular', 'bancoNombre',
+          'bancoCuenta', 'bancoCci', 'bancoTitular',
+          'politicaDominicalActiva', 'flyersPorCurso',
+          'logoPersonalizadoDataUrl', 'updatedAt'
+        ])
+        && data.keys().hasOnly([
+          'youtubeHeroUrl', 'yapeNumero', 'yapeTitular',
+          'plinNumero', 'plinTitular', 'bancoNombre',
+          'bancoCuenta', 'bancoCci', 'bancoTitular',
+          'politicaDominicalActiva', 'flyersPorCurso',
+          'logoPersonalizadoDataUrl', 'updatedAt'
+        ])
+        && data.youtubeHeroUrl is string && data.youtubeHeroUrl.size() <= 300
+        && data.yapeNumero is string && data.yapeNumero.size() <= 40
+        && data.yapeTitular is string && data.yapeTitular.size() <= 120
+        && data.plinNumero is string && data.plinNumero.size() <= 40
+        && data.plinTitular is string && data.plinTitular.size() <= 120
+        && data.bancoNombre is string && data.bancoNombre.size() <= 80
+        && data.bancoCuenta is string && data.bancoCuenta.size() <= 60
+        && data.bancoCci is string && data.bancoCci.size() <= 60
+        && data.bancoTitular is string && data.bancoTitular.size() <= 120
+        && data.politicaDominicalActiva is bool
+        && data.flyersPorCurso is map && data.flyersPorCurso.size() <= 20
+        && data.logoPersonalizadoDataUrl is string && data.logoPersonalizadoDataUrl.size() <= 180000
+        && data.updatedAt is timestamp;
+    }
+
+    function isMatriculaOwner(docData) {
+      return isSignedIn() && (
+        docData.userId == request.auth.uid ||
+        (isVerifiedUser() && docData.correo == request.auth.token.email)
+      );
+    }
+
+    // ==================== COLLECTION RULES ====================
+
+    // 1. Cohortes (programación y cupos en tiempo real - sin PII)
+    match /cohortes/{cohorteId} {
+      allow get: if isValidId(cohorteId);
+      allow list: if true;
+
+      allow create: if isAdmin()
+        && isValidId(cohorteId)
+        && isValidCohorte(incoming(), cohorteId)
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time;
+
+      allow update: if isValidId(cohorteId)
+        && isValidCohorte(incoming(), cohorteId)
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && (
+          isAdmin() ||
+          (
+            incoming().diff(existing()).affectedKeys().hasOnly(['cuposDisponibles', 'updatedAt'])
+            && existing().activa == true
+            && existing().cuposDisponibles > 0
+            && incoming().cuposDisponibles == existing().cuposDisponibles - 1
+          )
+        );
+
+      allow delete: if isAdmin() && isValidId(cohorteId);
+    }
+
+    // 2. Matrículas completas (contiene PII - lectura restringida a dueño o admin)
+    match /matriculas/{codigo} {
+      allow get: if isValidCode(codigo) && (isAdmin() || isMatriculaOwner(existing()));
+      allow list: if isAdmin() || (
+        isSignedIn() && (
+          resource.data.userId == request.auth.uid ||
+          (isVerifiedUser() && resource.data.correo == request.auth.token.email)
+        )
+      );
+
+      allow create: if isValidCode(codigo)
+        && isValidMatricula(incoming(), codigo)
+        && incoming().estado == 'Pre-inscrito'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && (
+          (!isSignedIn() && incoming().userId == null) ||
+          (isSignedIn() && incoming().userId == request.auth.uid)
+        );
+
+      allow update: if isAdmin()
+        && isValidCode(codigo)
+        && isValidMatricula(incoming(), codigo)
+        && incoming().codigo == existing().codigo
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['estado', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidCode(codigo);
+    }
+
+    // 3. Consultas por código (proyección pública SIN PII para consulta directa TEC-XXXX / REC-XXXX)
+    match /consultasCodigo/{codigo} {
+      allow get: if isValidCode(codigo);
+      allow list: if isAdmin();
+
+      allow create: if isValidCode(codigo)
+        && isValidConsultaCodigo(incoming(), codigo)
+        && incoming().estado == 'Pre-inscrito'
+        && incoming().createdAt == request.time
+        && incoming().updatedAt == request.time
+        && existsAfter(/databases/$(database)/documents/matriculas/$(codigo));
+
+      allow update: if isAdmin()
+        && isValidCode(codigo)
+        && isValidConsultaCodigo(incoming(), codigo)
+        && incoming().codigo == existing().codigo
+        && incoming().createdAt == existing().createdAt
+        && incoming().updatedAt == request.time
+        && incoming().diff(existing()).affectedKeys().hasOnly(['estado', 'updatedAt']);
+
+      allow delete: if isAdmin() && isValidCode(codigo);
+    }
+
+    // 4. Configuración institucional (YouTube Hero, Yape/Plin/Banco, Política Dominical, Flyers, Logo)
+    match /config/{configId} {
+      allow get: if isValidId(configId);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin()
+        && isValidId(configId)
+        && isValidConfig(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow update: if isAdmin()
+        && isValidId(configId)
+        && isValidConfig(incoming())
+        && incoming().updatedAt == request.time;
+
+      allow delete: if false;
+    }
+
+    // 5. Documento de verificación de conexión inicial
+    match /test/{docId} {
+      allow get: if docId == 'connection';
+      allow list, create, update, delete: if false;
+    }
+  }
+}

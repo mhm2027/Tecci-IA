@@ -1,0 +1,6 @@
+{
+  "name": "TECCI — Ciencia y Tecnología Educativa",
+  "description": "Plataforma editorial de cursos de inteligencia artificial, programación, automatización, asignación de horarios PET y gestión de matrículas de TECCI (Perú) en soles peruanos.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

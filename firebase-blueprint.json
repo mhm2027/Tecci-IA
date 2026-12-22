@@ -1,0 +1,352 @@
+{
+  "entities": {
+    "Cohorte": {
+      "title": "Cohorte",
+      "description": "Cohorte programada de 3 sesiones x 3 horas (9 horas totales) con control de aforo y docente asignado.",
+      "type": "object",
+      "properties": {
+        "id": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "Identificador legible de la cohorte (ej. SAB-01, DOM-01)."
+        },
+        "cursoId": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40,
+          "pattern": "^[a-zA-Z0-9_\\-]+$",
+          "description": "ID del curso del catálogo oficial de TECCI."
+        },
+        "cursoTitulo": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 160,
+          "description": "Nombre oficial del curso."
+        },
+        "diaEtiqueta": {
+          "type": "string",
+          "enum": ["Sábado", "Domingo", "Lunes a Viernes"],
+          "description": "Grupo de días de la cohorte."
+        },
+        "fechas": {
+          "type": "array",
+          "description": "Lista exacta de 3 fechas ISO YYYY-MM-DD en orden cronológico."
+        },
+        "bloqueHorario": {
+          "type": "string",
+          "enum": [
+            "07:00-10:00",
+            "10:00-13:00",
+            "14:00-17:00",
+            "17:00-20:00",
+            "20:00-23:00"
+          ],
+          "description": "Bloque válido de 3 horas en hora PET (UTC-5)."
+        },
+        "docente": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 100,
+          "description": "Especialista asignado del equipo TECCI."
+        },
+        "aforoMaximo": {
+          "type": "number",
+          "description": "Capacidad máxima de alumnos (por defecto 10)."
+        },
+        "cuposDisponibles": {
+          "type": "number",
+          "description": "Cupos restantes en tiempo real."
+        },
+        "precioSoles": {
+          "type": "number",
+          "description": "Precio en soles peruanos (120 o 150)."
+        },
+        "modalidad": {
+          "type": "string",
+          "enum": ["Online y Presencial", "Online en vivo", "Presencial Manchay"],
+          "description": "Modalidad disponible."
+        },
+        "activa": {
+          "type": "boolean",
+          "description": "Indica si la cohorte acepta nuevas matrículas."
+        },
+        "ordenPromocional": {
+          "type": "number",
+          "description": "Orden de presentación en cartelera promocional."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de creación en servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de última actualización en servidor."
+        }
+      },
+      "required": [
+        "id",
+        "cursoId",
+        "cursoTitulo",
+        "diaEtiqueta",
+        "fechas",
+        "bloqueHorario",
+        "docente",
+        "aforoMaximo",
+        "cuposDisponibles",
+        "precioSoles",
+        "modalidad",
+        "activa",
+        "ordenPromocional",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Matricula": {
+      "title": "Matricula",
+      "description": "Registro completo de matrícula o recuperación de sesión con datos de contacto (PII protegida).",
+      "type": "object",
+      "properties": {
+        "codigo": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^(TEC|REC)-[A-Z0-9]{4,10}$",
+          "description": "Código único de matrícula (TEC-XXXX o REC-XXXX)."
+        },
+        "tipo": {
+          "type": "string",
+          "enum": ["fin_de_semana", "personalizado", "recuperacion", "mixto"],
+          "description": "Categoría principal de la inscripción."
+        },
+        "nombreCompleto": {
+          "type": "string",
+          "minLength": 3,
+          "maxLength": 120,
+          "description": "Nombre y apellidos del alumno."
+        },
+        "whatsapp": {
+          "type": "string",
+          "minLength": 7,
+          "maxLength": 25,
+          "description": "Teléfono WhatsApp de contacto."
+        },
+        "correo": {
+          "type": "string",
+          "format": "email",
+          "minLength": 5,
+          "maxLength": 120,
+          "description": "Correo electrónico del alumno."
+        },
+        "modalidad": {
+          "type": "string",
+          "enum": ["Online en vivo", "Presencial (Manchay, Lima)"],
+          "description": "Modalidad seleccionada."
+        },
+        "metodoPago": {
+          "type": "string",
+          "enum": ["Yape", "Plin", "Transferencia Bancaria"],
+          "description": "Medio de pago seleccionado."
+        },
+        "items": {
+          "type": "array",
+          "description": "Lista acotada (1 a 10) de cursos o recuperaciones incluidas."
+        },
+        "totalSoles": {
+          "type": "number",
+          "description": "Importe total calculado en soles peruanos (S/)."
+        },
+        "estado": {
+          "type": "string",
+          "enum": ["Pre-inscrito", "Pago Verificado", "Matriculado"],
+          "description": "Estado operativo de la matrícula."
+        },
+        "userId": {
+          "type": "string",
+          "maxLength": 128,
+          "description": "UID de Firebase Auth si el alumno estaba autenticado, o null si fue matrícula directa."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de creación en servidor."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Timestamp de actualización en servidor."
+        }
+      },
+      "required": [
+        "codigo",
+        "tipo",
+        "nombreCompleto",
+        "whatsapp",
+        "correo",
+        "modalidad",
+        "metodoPago",
+        "items",
+        "totalSoles",
+        "estado",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConsultaCodigo": {
+      "title": "ConsultaCodigo",
+      "description": "Proyección pública sin PII (ni correo ni teléfono) para consulta directa por código exacto TEC-XXXX / REC-XXXX.",
+      "type": "object",
+      "properties": {
+        "codigo": {
+          "type": "string",
+          "minLength": 6,
+          "maxLength": 24,
+          "pattern": "^(TEC|REC)-[A-Z0-9]{4,10}$"
+        },
+        "primerNombre": {
+          "type": "string",
+          "minLength": 2,
+          "maxLength": 40
+        },
+        "tipo": {
+          "type": "string",
+          "enum": ["fin_de_semana", "personalizado", "recuperacion", "mixto"]
+        },
+        "modalidad": {
+          "type": "string",
+          "enum": ["Online en vivo", "Presencial (Manchay, Lima)"]
+        },
+        "metodoPago": {
+          "type": "string",
+          "enum": ["Yape", "Plin", "Transferencia Bancaria"]
+        },
+        "totalSoles": {
+          "type": "number"
+        },
+        "estado": {
+          "type": "string",
+          "enum": ["Pre-inscrito", "Pago Verificado", "Matriculado"]
+        },
+        "resumenItems": {
+          "type": "array",
+          "description": "Resumen no sensible de los cursos y horarios reservados."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "codigo",
+        "primerNombre",
+        "tipo",
+        "modalidad",
+        "metodoPago",
+        "totalSoles",
+        "estado",
+        "resumenItems",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "ConfigInstitucional": {
+      "title": "ConfigInstitucional",
+      "description": "Configuración institucional editable desde el Panel Administrativo TECCI.",
+      "type": "object",
+      "properties": {
+        "youtubeHeroUrl": {
+          "type": "string",
+          "maxLength": 300
+        },
+        "yapeNumero": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "yapeTitular": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "plinNumero": {
+          "type": "string",
+          "maxLength": 40
+        },
+        "plinTitular": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "bancoNombre": {
+          "type": "string",
+          "maxLength": 80
+        },
+        "bancoCuenta": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "bancoCci": {
+          "type": "string",
+          "maxLength": 60
+        },
+        "bancoTitular": {
+          "type": "string",
+          "maxLength": 120
+        },
+        "politicaDominicalActiva": {
+          "type": "boolean"
+        },
+        "flyersPorCurso": {
+          "type": "object",
+          "description": "Mapa de courseId -> URL de flyer personalizado."
+        },
+        "logoPersonalizadoDataUrl": {
+          "type": "string",
+          "maxLength": 180000,
+          "description": "Logo PNG transparente procesado por Canvas (compacto) o vacío."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time"
+        }
+      },
+      "required": [
+        "youtubeHeroUrl",
+        "yapeNumero",
+        "yapeTitular",
+        "plinNumero",
+        "plinTitular",
+        "bancoNombre",
+        "bancoCuenta",
+        "bancoCci",
+        "bancoTitular",
+        "politicaDominicalActiva",
+        "flyersPorCurso",
+        "logoPersonalizadoDataUrl",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/cohortes/{cohorteId}": {
+      "schema": { "$ref": "#/entities/Cohorte" },
+      "description": "Cohortes programadas de cursos TECCI (incluye las 7 fijas de enero 2027 y cohortes creadas en Admin)."
+    },
+    "/matriculas/{codigo}": {
+      "schema": { "$ref": "#/entities/Matricula" },
+      "description": "Matrículas completas con datos de contacto (PII restringida a dueño o admin)."
+    },
+    "/consultasCodigo/{codigo}": {
+      "schema": { "$ref": "#/entities/ConsultaCodigo" },
+      "description": "Proyección pública sin PII para consulta directa por código exacto."
+    },
+    "/config/{configId}": {
+      "schema": { "$ref": "#/entities/ConfigInstitucional" },
+      "description": "Configuración institucional de TECCI (documento /config/institucional)."
+    }
+  }
+}
